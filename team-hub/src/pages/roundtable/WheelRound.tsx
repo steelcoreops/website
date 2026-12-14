@@ -68,6 +68,7 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
 
   const togglePause = () =>
     landed !== null &&
+    !timeUp &&
     update((s) => {
       const at = Date.now();
       if (s.timer.pausedLeft !== null) return { ...s, timer: { endsAt: at + s.timer.pausedLeft * 1000, pausedLeft: null } };

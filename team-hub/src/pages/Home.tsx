@@ -80,10 +80,10 @@ export function Home() {
           ))}
           {isAdmin && (
             <HubCard
-              to="/games"
+              to="/on-air"
               label={pad(spaces.length + 1)}
-              title="Game zone"
-              summary="The Founder Roundtable and quick-fire round, for filming content together."
+              title="On Air"
+              summary="Where we film together: the Founder Roundtable and the quick-fire round."
               badge={<Badge tone="rust">Team only</Badge>}
             />
           )}

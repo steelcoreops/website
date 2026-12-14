@@ -67,8 +67,8 @@ export function Roundtable({ stage = false }: { stage?: boolean }) {
           </>
         ) : (
           <div>
-            <Link to="/games" className="inline-block text-[13px] font-bold text-steel-base hover:text-rust-dark mb-1.5">
-              ← Game zone
+            <Link to="/on-air" className="inline-block text-[13px] font-bold text-steel-base hover:text-rust-dark mb-1.5">
+              ← On Air
             </Link>
             <h1 className="font-bold leading-[1.05] tracking-[-0.025em] text-[clamp(30px,5vw,44px)]">
               Founder <span className="text-rust-base">roundtable</span>

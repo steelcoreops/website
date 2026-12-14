@@ -138,6 +138,8 @@ export type QuickFire = {
 export type RoundtableState = {
   /** Goes up by one on every change, so a screen can ignore echoes of older saves. */
   seq: number;
+  /** Which open tab made this change, so a tab can spot late echoes of its own saves. */
+  writer: string | null;
   mode: 'wheel' | 'quickfire';
   covered: number[];
   /** Total wheel rotation in degrees. Only ever grows, so every spin turns forwards. */
@@ -167,6 +169,7 @@ export const freshQuickFire = (seconds = 60): QuickFire => ({
 
 export const freshState = (): RoundtableState => ({
   seq: 0,
+  writer: null,
   mode: 'wheel',
   covered: [],
   rotation: 0,

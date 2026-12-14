@@ -2,14 +2,14 @@ import { Maximize2, Play, Zap } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge, Eyebrow, Title } from '../../components/ui';
 
-/** Home for the team's filming games. Reached from a card on the hub, never from the nav. */
-export function GameZone() {
+/** On Air: the team's filming area. Reached from a card on the hub, never from the nav. */
+export function OnAir() {
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 md:py-16">
       <Eyebrow className="mb-6">Team only</Eyebrow>
-      <Title text="Game zone" className="text-[clamp(34px,6vw,56px)] mb-5" />
+      <Title text="On Air" className="text-[clamp(34px,6vw,56px)] mb-5" />
       <p className="text-lg text-steel-base max-w-[56ch]">
-        Games for filming content together. Everyone opens the game on their own laptop; whoever shares their screen on Zoom opens the stage view.
+        Everything for filming content together. Everyone opens the game on their own laptop; whoever shares their screen on Zoom opens the stage view.
         Anything anyone presses shows on every screen.
       </p>
 
