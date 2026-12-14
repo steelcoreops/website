@@ -26,7 +26,7 @@ export function OnAir() {
           <p className="mt-3 text-[15px] text-steel-base leading-relaxed flex gap-2">
             <Zap size={18} className="text-rust-base shrink-0 mt-0.5" />
             <span>
-              Includes the <strong className="text-steel-dark">quick-fire round</strong>: sixty seconds each in the hot seat, most answers wins. Switch to it from
+              Includes the <strong className="text-steel-dark">quick-fire round</strong>: a minute each in the hot seat, a point per answer, minus one for every pass. Switch to it from
               the top of the game.
             </span>
           </p>
