@@ -101,18 +101,32 @@ export const TOPICS: Topic[] = [
 ];
 
 export const SPIN_MS = 4400;
-export const TIMER_PRESETS = [3, 5, 7];
 
-export type Timer = {
-  /** Length in seconds. */
-  duration: number;
-  /** When running: the moment it reaches zero (ms since epoch). Null when paused or stopped. */
+export type Player = Exclude<Owner, 'everyone'>;
+export const PLAYERS: Player[] = ['toni', 'shari', 'rhiannon'];
+export const QF_LENGTHS = [30, 60, 90];
+export const QF_COUNTDOWN_MS = 3000;
+
+export type QuickFire = {
+  /** Round length in seconds. */
+  seconds: number;
+  /** Who is in the hot seat, or null while choosing. */
+  player: Player | null;
+  /** When the 3-2-1 ends and questions start (ms since epoch). Null until Go is pressed. */
+  startAt: number | null;
+  /** When the round ends. Null until Go is pressed. */
   endsAt: number | null;
-  /** Seconds left while paused. */
-  remaining: number;
+  answered: number;
+  passed: number;
+  /** Shuffled question order, shared by every player so nobody gets a repeat. */
+  deck: number[];
+  pos: number;
+  /** Final scores for players who have finished a round. */
+  scores: Partial<Record<Player, number>>;
 };
 
 export type RoundtableState = {
+  mode: 'wheel' | 'quickfire';
   covered: number[];
   /** Total wheel rotation in degrees. Only ever grows, so every spin turns forwards. */
   rotation: number;
@@ -122,10 +136,23 @@ export type RoundtableState = {
   spinId: string | null;
   spunAt: number;
   spunBy: string | null;
-  timer: Timer;
+  qf: QuickFire;
 };
 
-export const freshState = (duration = 300): RoundtableState => ({
+export const freshQuickFire = (seconds = 60): QuickFire => ({
+  seconds,
+  player: null,
+  startAt: null,
+  endsAt: null,
+  answered: 0,
+  passed: 0,
+  deck: [],
+  pos: 0,
+  scores: {},
+});
+
+export const freshState = (): RoundtableState => ({
+  mode: 'wheel',
   covered: [],
   rotation: 0,
   current: null,
@@ -133,17 +160,20 @@ export const freshState = (duration = 300): RoundtableState => ({
   spinId: null,
   spunAt: 0,
   spunBy: null,
-  timer: { duration, endsAt: null, remaining: duration },
+  qf: freshQuickFire(),
 });
 
 /** Fills gaps in a stored state (an empty row, or one saved by an older version). */
 export function normalise(raw: unknown): RoundtableState {
   const base = freshState();
   if (!raw || typeof raw !== 'object') return base;
-  const s = { ...base, ...(raw as Partial<RoundtableState>) };
-  s.timer = { ...base.timer, ...((raw as Partial<RoundtableState>).timer ?? {}) };
+  const r = raw as Partial<RoundtableState>;
+  const s: RoundtableState = { ...base, ...r, qf: { ...base.qf, ...(r.qf ?? {}) } };
+  s.mode = s.mode === 'quickfire' ? 'quickfire' : 'wheel';
   s.covered = Array.isArray(s.covered) ? s.covered.filter((i) => Number.isInteger(i) && i >= 0 && i < TOPICS.length) : [];
   if (s.current !== null && !(s.current >= 0 && s.current < TOPICS.length)) s.current = null;
+  if (s.qf.player !== null && !PLAYERS.includes(s.qf.player)) s.qf.player = null;
+  if (!Array.isArray(s.qf.deck)) s.qf.deck = [];
   return s;
 }
 
@@ -162,11 +192,3 @@ export function planSpin(state: RoundtableState, reduceMotion: boolean): { targe
   rotation += (Math.random() * 2 - 1) * (SEG / 2 - 6);
   return { target, rotation };
 }
-
-/** Seconds left on the timer at this moment. */
-export function secondsLeft(t: Timer, now: number) {
-  if (t.endsAt === null) return t.remaining;
-  return Math.max(0, Math.ceil((t.endsAt - now) / 1000));
-}
-
-export const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;

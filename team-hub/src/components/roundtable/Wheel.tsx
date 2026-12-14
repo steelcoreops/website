@@ -74,11 +74,14 @@ export function Wheel({ rotation, animMs, covered, landed }: { rotation: number;
         }}
       >
         <Faces />
-        {/* Fade covered topics, and the others once a topic has landed. */}
-        {TOPICS.map((_, i) => {
-          const fade = covered.includes(i) ? 0.78 : landed !== null && landed !== i ? 0.3 : 0;
-          return fade ? <path key={i} d={slicePath(i)} fill="#EEF1F4" opacity={fade} style={{ transition: 'opacity .3s' }} pointerEvents="none" /> : null;
-        })}
+        {/* Fade topics already covered. */}
+        {covered.map((i) => (
+          <path key={i} d={slicePath(i)} fill="#EEF1F4" opacity={0.72} pointerEvents="none" />
+        ))}
+        {/* Outline the topic that just landed, keeping the rest of the wheel bright. */}
+        {landed !== null && (
+          <path d={slicePath(landed)} fill="none" stroke="#E07F3E" strokeWidth={6} strokeLinejoin="round" pointerEvents="none" className="animate-pulse" />
+        )}
       </svg>
     </div>
   );
