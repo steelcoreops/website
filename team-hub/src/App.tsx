@@ -11,6 +11,7 @@ import { Home } from './pages/Home';
 import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
 import { Roundtable } from './pages/roundtable/Roundtable';
+import { GameZone } from './pages/roundtable/GameZone';
 import { PageView } from './pages/PageView';
 import { SpaceIndex } from './pages/SpaceIndex';
 import { SpaceLayout } from './pages/SpaceLayout';
@@ -56,6 +57,7 @@ export function App() {
               <Route path=":pageSlug" element={<PageView />} />
               <Route path=":pageSlug/edit" element={<RequireAdmin><Suspense fallback={<Spinner />}><PageEditor /></Suspense></RequireAdmin>} />
             </Route>
+            <Route path="games" element={<RequireAdmin><GameZone /></RequireAdmin>} />
             <Route path="roundtable" element={<RequireAdmin><Roundtable /></RequireAdmin>} />
             <Route path="admin/members" element={<RequireAdmin><Members /></RequireAdmin>} />
             <Route path="admin/spaces" element={<RequireAdmin><Spaces /></RequireAdmin>} />

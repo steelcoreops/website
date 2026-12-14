@@ -79,6 +79,15 @@ export function Home() {
             />
           ))}
           {isAdmin && (
+            <HubCard
+              to="/games"
+              label={pad(spaces.length + 1)}
+              title="Game zone"
+              summary="The Founder Roundtable and quick-fire round, for filming content together."
+              badge={<Badge tone="rust">Team only</Badge>}
+            />
+          )}
+          {isAdmin && (
             <Link
               to="/admin/spaces"
               className="flex flex-col items-center justify-center gap-2 min-h-[160px] border-2 border-dashed border-line hover:border-rust-base text-steel-base hover:text-rust-dark rounded-sm transition-colors"
