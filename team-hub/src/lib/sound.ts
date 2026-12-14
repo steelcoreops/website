@@ -27,6 +27,16 @@ export const sound = {
     tone(150, 0.09, 'square', 0.14);
     tone(340, 0.13, 'square', 0.1, 0.09);
   },
+  tick() {
+    tone(880, 0.05, 'square', 0.08);
+  },
+  blip() {
+    tone(520, 0.07, 'sine', 0.14);
+    tone(780, 0.09, 'sine', 0.12, 0.06);
+  },
+  buzz() {
+    tone(150, 0.5, 'sawtooth', 0.16);
+  },
   ding() {
     tone(660, 0.14, 'sine', 0.2);
     tone(990, 0.2, 'sine', 0.16, 0.12);

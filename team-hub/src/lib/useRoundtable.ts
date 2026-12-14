@@ -3,6 +3,8 @@ import { normalise, type RoundtableState } from './roundtable';
 import { supabase } from './supabase';
 
 const ROW = 'main';
+/** This tab's id. Changes made here carry it. */
+const TAB = crypto.randomUUID();
 
 /**
  * The shared Roundtable session. Every open screen loads the same row and listens for changes,
@@ -17,11 +19,21 @@ export function useRoundtable() {
 
   const apply = useCallback((raw: unknown) => {
     const next = normalise(raw);
+    // A late echo of one of this tab's own earlier saves: keep what we have. Changes from other
+    // screens always win, so a laptop that fell behind can never freeze everyone else.
+    if (latest.current && next.writer === TAB && next.seq < latest.current.seq) return;
     latest.current = next;
     setState(next);
   }, []);
 
-  const load = useCallback(async () => {
+  // While catching up (first load, return to the tab, reconnect), saves wait for the fresh copy.
+  const loading = useRef<Promise<void>>(Promise.resolve());
+  const load = useCallback(() => {
+    loading.current = read();
+    return loading.current;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const read = async () => {
     const { data, error } = await supabase.from('roundtable').select('state').eq('id', ROW).maybeSingle();
     if (error) {
       setError(
@@ -32,8 +44,10 @@ export function useRoundtable() {
       return;
     }
     setError('');
+    // A fresh read from the database is the truth, even if this tab had run ahead offline.
+    latest.current = null;
     apply(data?.state);
-  }, [apply]);
+  };
 
   useEffect(() => {
     load();
@@ -58,8 +72,9 @@ export function useRoundtable() {
 
   const update = useCallback(
     async (change: (s: RoundtableState) => RoundtableState) => {
+      await loading.current;
       if (!latest.current) return;
-      const next = change(latest.current);
+      const next = { ...change(latest.current), seq: latest.current.seq + 1, writer: TAB };
       latest.current = next;
       setState(next);
       // One save at a time, so they reach the database in the order they were made.

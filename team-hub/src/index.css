@@ -77,3 +77,10 @@ mark.ph {
   pointer-events: none;
   color: rgb(52 73 94 / 0.45);
 }
+
+/* Roundtable: a halo that pulses round the Spin button without fading the button itself. */
+@keyframes rt-halo {
+  0%, 100% { box-shadow: 0 0 0 0 rgb(224 127 62 / 0.55), 0 10px 24px -8px rgb(224 127 62 / 0.75); }
+  50% { box-shadow: 0 0 0 16px rgb(224 127 62 / 0), 0 10px 24px -8px rgb(224 127 62 / 0.75); }
+}
+.rt-halo { animation: rt-halo 1.1s ease-out infinite; }

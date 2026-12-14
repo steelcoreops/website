@@ -79,6 +79,15 @@ export function Home() {
             />
           ))}
           {isAdmin && (
+            <HubCard
+              to="/on-air"
+              label={pad(spaces.length + 1)}
+              title="On Air"
+              summary="Where we film together: the Founder Roundtable and the quick-fire round."
+              badge={<Badge tone="rust">Team only</Badge>}
+            />
+          )}
+          {isAdmin && (
             <Link
               to="/admin/spaces"
               className="flex flex-col items-center justify-center gap-2 min-h-[160px] border-2 border-dashed border-line hover:border-rust-base text-steel-base hover:text-rust-dark rounded-sm transition-colors"
