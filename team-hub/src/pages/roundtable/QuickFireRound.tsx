@@ -148,13 +148,13 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
               <span key={countdown} className="font-bold text-rust-base leading-none text-[clamp(90px,14vw,170px)] animate-pulse">{countdown}</span>
             ) : phase === 'done' ? (
               <>
-                <span className="font-bold leading-none tracking-[-0.04em] text-[clamp(80px,12vw,150px)] text-rust-dark">{points(q)}</span>
+                <span className="font-bold leading-none tracking-[-0.04em] text-[clamp(80px,12vw,150px)] text-rust-dark">{num(points(q))}</span>
                 <span className="text-[15px] font-bold text-steel-base mt-1">{Math.abs(points(q)) === 1 ? 'point' : 'points'}</span>
               </>
             ) : (
               <>
                 <span className={`font-bold leading-none tabular-nums tracking-[-0.04em] text-[clamp(80px,12vw,150px)] ${hurry ? 'text-rust-dark' : ''}`}>{secsLeft}</span>
-                <span className="text-[15px] font-bold text-steel-base mt-1">{phase === 'live' ? `Score ${points(q)}` : 'seconds'}</span>
+                <span className="text-[15px] font-bold text-steel-base mt-1">{phase === 'live' ? `Score ${num(points(q))}` : 'seconds'}</span>
               </>
             )}
           </div>
@@ -217,7 +217,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
           <div className="py-2">
             <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-rust-dark mb-3">Time!</div>
             <h2 className="font-bold leading-[1.05] tracking-[-0.025em] text-[clamp(30px,4vw,48px)] mb-2">
-              {player!.name}: {points(q)} {Math.abs(points(q)) === 1 ? 'point' : 'points'}
+              {player!.name}: {pts(points(q))}
             </h2>
             <p className="text-[16px] text-steel-base mb-7">
               {q.answered} answered{q.passed ? `, ${q.passed} passed (minus ${q.passed}).` : ', not a single pass.'}
@@ -259,7 +259,7 @@ function PlayerCard({ player, score, onClick }: { player: Player; score?: number
     >
       <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] opacity-70 mb-2">{score === undefined ? 'Up next?' : 'Played'}</div>
       <div className="font-bold text-[34px] leading-none tracking-[-0.02em]">{o.name}</div>
-      <div className="mt-5 text-[15px] font-bold">{score === undefined ? 'Take the hot seat' : `${score} ${Math.abs(score) === 1 ? 'point' : 'points'}`}</div>
+      <div className="mt-5 text-[15px] font-bold">{score === undefined ? 'Take the hot seat' : pts(score)}</div>
     </button>
   );
 }
@@ -270,7 +270,7 @@ function Scoreboard({ scores }: { scores: Partial<Record<Player, number>> }) {
       {PLAYERS.map((p) => (
         <div key={p} className="rounded-sm border border-line bg-paper px-4 py-3">
           <div className="text-[13px] font-bold text-steel-base">{OWNERS[p].name}</div>
-          <div className="font-bold text-[30px] leading-tight tabular-nums">{scores[p] ?? '–'}</div>
+          <div className="font-bold text-[30px] leading-tight tabular-nums">{scores[p] === undefined ? '–' : num(scores[p]!)}</div>
         </div>
       ))}
     </div>
@@ -285,7 +285,11 @@ function Winner({ scores, className = '' }: { scores: Partial<Record<Player, num
   return (
     <div className={`inline-flex items-center gap-3 px-6 py-3 rounded-full bg-steel-dark text-white font-bold text-[18px] ${className}`}>
       <Trophy size={20} className="text-rust-base" />
-      {winners.length === 1 ? `${names[0]} wins with ${top}` : `It's a tie: ${names.join(' and ')} on ${top}`}
+      {winners.length === 1 ? `${names[0]} wins with ${pts(top)}` : `It's a tie: ${names.join(' and ')} on ${pts(top)}`}
     </div>
   );
 }
+
+/** A score with a proper minus sign, as on the Pass button. */
+const num = (n: number) => (n < 0 ? `\u2212${-n}` : String(n));
+const pts = (n: number) => `${num(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
