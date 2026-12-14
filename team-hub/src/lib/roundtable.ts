@@ -6,7 +6,7 @@ export type Owner = 'toni' | 'shari' | 'rhiannon' | 'everyone';
 export const OWNERS: Record<Owner, { name: string; fill: string; text: string; accent: string }> = {
   rhiannon: { name: 'Rhiannon', fill: '#E07F3E', text: '#1A2332', accent: '#1A2332' },
   shari: { name: 'Shari', fill: '#1A2332', text: '#FFFFFF', accent: '#E07F3E' },
-  toni: { name: 'Toni', fill: '#5E7387', text: '#FFFFFF', accent: '#F3B48A' },
+  toni: { name: 'Toni', fill: '#E9B44C', text: '#1A2332', accent: '#C8631F' },
   everyone: { name: 'Everyone', fill: '#F5F7F9', text: '#1A2332', accent: '#C8631F' },
 };
 
