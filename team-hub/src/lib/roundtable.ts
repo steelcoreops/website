@@ -4,26 +4,26 @@
 export type Owner = 'toni' | 'shari' | 'rhiannon' | 'everyone';
 
 export const OWNERS: Record<Owner, { name: string; fill: string; text: string; accent: string }> = {
-  toni: { name: 'Toni', fill: '#E07F3E', text: '#1A2332', accent: '#1A2332' },
+  rhiannon: { name: 'Rhiannon', fill: '#E07F3E', text: '#1A2332', accent: '#1A2332' },
   shari: { name: 'Shari', fill: '#1A2332', text: '#FFFFFF', accent: '#E07F3E' },
-  rhiannon: { name: 'Rhiannon', fill: '#5E7387', text: '#FFFFFF', accent: '#F3B48A' },
+  toni: { name: 'Toni', fill: '#5E7387', text: '#FFFFFF', accent: '#F3B48A' },
   everyone: { name: 'Everyone', fill: '#F5F7F9', text: '#1A2332', accent: '#C8631F' },
 };
 
 export type Topic = { title: string; label: string[]; owner: Owner; prompts: string[] };
 
-// Order alternates owners round the wheel.
+// Order alternates owners round the wheel, alphabetically: Rhiannon, Shari, Toni.
 export const TOPICS: Topic[] = [
   {
-    title: 'Digital transformation',
-    label: ['DIGITAL', 'TRANSFORMATION'],
-    owner: 'toni',
+    title: 'Founder dependency',
+    label: ['FOUNDER', 'DEPENDENCY'],
+    owner: 'rhiannon',
     prompts: [
-      'What does digital transformation actually mean for a business that sells expertise, not products?',
-      'Where do most transformation projects quietly fail: the tech, the people, or the process?',
-      'Is AI a real transformation, or just the latest tool everyone is rushing to bolt on?',
-      'What is the first thing a founder should change, and what should they leave well alone?',
-      'How do you tell real transformation from expensive box-ticking?',
+      'What is the one thing in your business that would fall over if you took a month off?',
+      'Why do so many founders secretly like being the bottleneck?',
+      'How do you tell the difference between being needed and being indispensable?',
+      'What is the first role a founder should design themselves out of?',
+      'Can a business be valuable if it cannot run without its owner?',
     ],
   },
   {
@@ -39,27 +39,27 @@ export const TOPICS: Topic[] = [
     ],
   },
   {
-    title: 'Founder dependency',
-    label: ['FOUNDER', 'DEPENDENCY'],
-    owner: 'rhiannon',
+    title: 'Digital transformation',
+    label: ['DIGITAL', 'TRANSFORMATION'],
+    owner: 'toni',
     prompts: [
-      'What is the one thing in your business that would fall over if you took a month off?',
-      'Why do so many founders secretly like being the bottleneck?',
-      'How do you tell the difference between being needed and being indispensable?',
-      'What is the first role a founder should design themselves out of?',
-      'Can a business be valuable if it cannot run without its owner?',
+      'What does digital transformation actually mean for a business that sells expertise, not products?',
+      'Where do most transformation projects quietly fail: the tech, the people, or the process?',
+      'Is AI a real transformation, or just the latest tool everyone is rushing to bolt on?',
+      'What is the first thing a founder should change, and what should they leave well alone?',
+      'How do you tell real transformation from expensive box-ticking?',
     ],
   },
   {
-    title: 'Tech stack simplification',
-    label: ['TECH STACK', 'SIMPLIFICATION'],
-    owner: 'toni',
+    title: 'Communication gaps',
+    label: ['COMMUNICATION', 'GAPS'],
+    owner: 'rhiannon',
     prompts: [
-      'How many tools is too many before the stack starts running the business instead of the other way round?',
-      'What is the most overrated piece of software founders refuse to let go of?',
-      'If you could rip out one category of tool tomorrow, what would it be?',
-      'Does every new hire bring a new subscription, and how do you stop that?',
-      'What is the real cost of a bloated stack that never shows up on an invoice?',
+      'Where do most messages get lost: between people, between tools, or between meetings?',
+      "What is the real cost of ‘I thought someone else was handling that’?",
+      'Does more communication fix gaps, or just create more noise?',
+      'How much of a communication problem is actually a documentation problem?',
+      'What is one thing every team assumes is written down somewhere but is not?',
     ],
   },
   {
@@ -75,15 +75,15 @@ export const TOPICS: Topic[] = [
     ],
   },
   {
-    title: 'Communication gaps',
-    label: ['COMMUNICATION', 'GAPS'],
-    owner: 'rhiannon',
+    title: 'Tech stack simplification',
+    label: ['TECH STACK', 'SIMPLIFICATION'],
+    owner: 'toni',
     prompts: [
-      'Where do most messages get lost: between people, between tools, or between meetings?',
-      "What is the real cost of ‘I thought someone else was handling that’?",
-      'Does more communication fix gaps, or just create more noise?',
-      'How much of a communication problem is actually a documentation problem?',
-      'What is one thing every team assumes is written down somewhere but is not?',
+      'How many tools is too many before the stack starts running the business instead of the other way round?',
+      'What is the most overrated piece of software founders refuse to let go of?',
+      'If you could rip out one category of tool tomorrow, what would it be?',
+      'Does every new hire bring a new subscription, and how do you stop that?',
+      'What is the real cost of a bloated stack that never shows up on an invoice?',
     ],
   },
   {
@@ -113,7 +113,7 @@ export type TopicTimer = {
 };
 
 export type Player = Exclude<Owner, 'everyone'>;
-export const PLAYERS: Player[] = ['toni', 'shari', 'rhiannon'];
+export const PLAYERS: Player[] = ['rhiannon', 'shari', 'toni'];
 export const QF_LENGTHS = [30, 60, 90];
 export const QF_COUNTDOWN_MS = 3000;
 
@@ -229,3 +229,7 @@ export function planSpin(state: RoundtableState, reduceMotion: boolean): { targe
   rotation += (Math.random() * 2 - 1) * (SEG / 2 - 6);
   return { target, rotation };
 }
+
+/** "Rhiannon and Shari", or "Rhiannon, Shari and Toni". */
+export const joinNames = (names: string[]) =>
+  names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;

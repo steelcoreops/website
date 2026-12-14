@@ -1,5 +1,7 @@
 // Tiny synthesised sounds, so there are no audio files to load.
 let ctx: AudioContext | null = null;
+let cheer: HTMLAudioElement | null = null;
+let fade: ReturnType<typeof setInterval> | undefined;
 
 function tone(freq: number, dur: number, type: OscillatorType, gain: number, when = 0): OscillatorNode {
   ctx ??= new AudioContext();
@@ -29,6 +31,8 @@ function ease(s: number): [number, number] {
 export const sound = {
   /** Call from a click, so browsers allow the audio to play later. */
   unlock() {
+    cheer ??= new Audio('/sounds/cheering.mp3');
+    cheer.load();
     ctx ??= new AudioContext();
     if (ctx.state === 'suspended') ctx.resume();
   },
@@ -63,9 +67,34 @@ export const sound = {
   buzz() {
     tone(150, 0.5, 'sawtooth', 0.16);
   },
+  /** Cheering and clapping for the winner (royalty-free recording from Pixabay, about 8 seconds). */
   win() {
-    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.18, i * 0.13));
-    tone(1047, 0.6, 'sine', 0.14, 0.52);
+    cheer ??= new Audio('/sounds/cheering.mp3');
+    clearInterval(fade);
+    cheer.volume = 1;
+    cheer.currentTime = 0;
+    cheer.play().catch(() => {});
+  },
+  /** Fades the cheering out over half a second, for when the winner screen closes. */
+  stopWin() {
+    const a = cheer;
+    if (!a) return;
+    clearInterval(fade);
+    // Closed before it has started (still loading): cancel it outright.
+    if (a.paused) {
+      a.pause();
+      return;
+    }
+    // Count the steps down rather than reading volume back: some browsers ignore volume changes.
+    let v = 1;
+    fade = setInterval(() => {
+      v = Math.max(0, v - 0.1);
+      a.volume = v;
+      if (v === 0) {
+        clearInterval(fade);
+        a.pause();
+      }
+    }, 50);
   },
   ding() {
     tone(660, 0.14, 'sine', 0.2);

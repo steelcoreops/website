@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { OWNERS, type Player } from '../../lib/roundtable';
+import { joinNames, OWNERS, type Player } from '../../lib/roundtable';
 
 /**
  * How each photo sits in the round frame, and where the crown lands. Zoom brings faces to a similar
@@ -43,11 +43,11 @@ export function Celebration({ winners, score, onClose }: { winners: Player[]; sc
       className="fixed inset-0 z-50 flex items-center justify-center bg-steel-dark/80 backdrop-blur-sm rt-fade-in cursor-pointer"
       onClick={() => close.current()}
       role="dialog"
-      aria-label={tie ? `It's a tie: ${names.join(' and ')}` : `${names[0]} wins`}
+      aria-label={tie ? `It's a tie: ${joinNames(names)}` : `${names[0]} wins`}
     >
       <Confetti />
       <div className="relative flex flex-col items-center text-center px-6">
-        <div className={`text-[13px] font-bold uppercase tracking-[0.18em] text-rust-base ${tie ? 'mb-20' : 'mb-28'}`}>Quick-fire champion</div>
+        <div className={`text-[13px] font-bold uppercase tracking-[0.18em] text-rust-base ${tie ? 'mb-20' : 'mb-28'}`}>{tie ? 'Quick-fire champions' : 'Quick-fire champion'}</div>
         <div className={`flex items-end justify-center ${tie ? 'gap-10' : ''}`}>
           {winners.map((p, i) => (
             <Portrait key={p} player={p} size={tie ? 'min(30vh, 260px)' : 'min(44vh, 380px)'} delay={i * 150} />
@@ -57,7 +57,7 @@ export function Celebration({ winners, score, onClose }: { winners: Player[]; sc
           {tie ? "It's a tie!" : `${names[0]} wins!`}
         </h2>
         <p className="mt-3 text-[clamp(18px,2vw,26px)] font-bold text-white/80">
-          {tie ? `${names.join(' and ')}, ${score} each` : score}
+          {tie ? `${joinNames(names)}, ${score} each` : score}
         </p>
         <p className="mt-8 text-[13px] text-white/50">Click anywhere to close</p>
       </div>
