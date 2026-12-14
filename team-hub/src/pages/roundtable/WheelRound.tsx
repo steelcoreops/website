@@ -28,12 +28,25 @@ export function WheelRound({ state, update, now, soundOn, stage, me, bank }: Rou
   const paused = state.timer.pausedLeft !== null;
   const timeUp = landed !== null && !paused && state.timer.endsAt !== null && left === 0;
 
-  // Starts at the current spin, so coming back from quick-fire does not replay the landing sound.
-  const landedSound = useRef<string | null>(state.spinId);
+  // The wheel clicks as each slice passes the pointer, on every screen that shows the spin.
+  // A screen that opens after the spin, or comes back from quick-fire, stays quiet.
+  const lastRotation = useRef(state.rotation);
+  const stopClicks = useRef<(() => void) | null>(null);
   useEffect(() => {
-    if (soundOn && landed !== null && spinId && landedSound.current !== spinId) sound.land();
-    if (landed !== null) landedSound.current = spinId;
-  }, [landed, spinId, soundOn]);
+    const from = lastRotation.current;
+    if (!soundOn || anim.ms === 0 || from >= state.rotation) return;
+    const stop = sound.spin(from, state.rotation, anim.ms, 360 / TOPICS.length);
+    stopClicks.current = stop;
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [spinId]);
+  // Turning sound off silences a spin that is already clicking.
+  useEffect(() => {
+    if (!soundOn) stopClicks.current?.();
+  }, [soundOn]);
+  useEffect(() => {
+    lastRotation.current = state.rotation;
+  }, [state.rotation]);
   const timeUpSound = useRef<string | null>(timeUp ? state.spinId : null);
   useEffect(() => {
     if (timeUp && spinId && timeUpSound.current !== spinId) {
