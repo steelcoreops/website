@@ -14,21 +14,26 @@ const PORTRAITS: Record<Player, { src: string; zoom: number; origin: string; hea
 
 /** Full-screen winner moment: confetti, the winner's photo with a crown, and their score. */
 export function Celebration({ winners, score, onClose }: { winners: Player[]; score: string; onClose: () => void }) {
+  // The page re-renders many times a second, so keep the latest onClose in a ref and set the
+  // timer once; otherwise it would restart on every render and never close by itself.
+  const close = useRef(onClose);
+  close.current = onClose;
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+      // Not Escape: on the stage laptop that would also knock the browser out of full screen.
+      if (e.key === ' ' || e.key === 'Enter') {
         e.preventDefault();
         e.stopImmediatePropagation();
-        onClose();
+        close.current();
       }
     };
     window.addEventListener('keydown', onKey, true);
-    const t = setTimeout(onClose, 12000);
+    const t = setTimeout(() => close.current(), 12000);
     return () => {
       window.removeEventListener('keydown', onKey, true);
       clearTimeout(t);
     };
-  }, [onClose]);
+  }, []);
 
   const tie = winners.length > 1;
   const names = winners.map((p) => OWNERS[p].name);
@@ -36,7 +41,7 @@ export function Celebration({ winners, score, onClose }: { winners: Player[]; sc
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-steel-dark/80 backdrop-blur-sm rt-fade-in cursor-pointer"
-      onClick={onClose}
+      onClick={() => close.current()}
       role="dialog"
       aria-label={tie ? `It's a tie: ${names.join(' and ')}` : `${names[0]} wins`}
     >

@@ -83,8 +83,14 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
 
   // The winner moment pops up on every screen when the last player's time runs out.
   // It can be brought back from the winner line afterwards.
-  const finalKey = phase === 'done' && waiting.length === 0 && q.endsAt && now - q.endsAt < 120000 ? q.endsAt : null;
-  const [closedKey, setClosedKey] = useState<number | null>(null);
+  // Only fresh results pop up, and a closed one stays closed on this laptop through reloads
+  // and switching between the wheel and quick-fire.
+  const finalKey = phase === 'done' && waiting.length === 0 && q.endsAt && now - q.endsAt < 30000 ? q.endsAt : null;
+  const [closedKey, setClosedKeyState] = useState<number | null>(() => Number(sessionStorage.getItem(CLOSED_KEY)) || null);
+  const setClosedKey = (k: number | null) => {
+    setClosedKeyState(k);
+    if (k) sessionStorage.setItem(CLOSED_KEY, String(k));
+  };
   const [replay, setReplay] = useState(false);
   const celebrating = replay || (finalKey !== null && closedKey !== finalKey);
   const fanfare = useRef<number | null>(null);
@@ -306,6 +312,8 @@ function Scoreboard({ scores }: { scores: Partial<Record<Player, number>> }) {
     </div>
   );
 }
+
+const CLOSED_KEY = 'roundtable-winner-closed';
 
 /** Everyone on the top score, so a tie shows them all. */
 function leaders(scores: Partial<Record<Player, number>>) {
