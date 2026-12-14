@@ -37,6 +37,10 @@ export const sound = {
   buzz() {
     tone(150, 0.5, 'sawtooth', 0.16);
   },
+  win() {
+    [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.22, 'triangle', 0.18, i * 0.13));
+    tone(1047, 0.6, 'sine', 0.14, 0.52);
+  },
   ding() {
     tone(660, 0.14, 'sine', 0.2);
     tone(990, 0.2, 'sine', 0.16, 0.12);

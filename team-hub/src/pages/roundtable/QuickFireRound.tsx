@@ -5,6 +5,7 @@ import { advance, allScores, fileRound, phaseOf, points, questionAt, shuffled, s
 import { OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { questionsKey } from '../../lib/bank';
+import { Celebration } from '../../components/roundtable/Celebration';
 import { CircleButton, type RoundProps } from './parts';
 
 export function QuickFireRound({ state, update, now, soundOn, stage, bank }: RoundProps) {
@@ -80,6 +81,39 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
   const played = PLAYERS.filter((p) => scores[p] !== undefined);
   const waiting = PLAYERS.filter((p) => scores[p] === undefined && p !== (phase === 'done' ? q.player : null));
 
+  // The winner moment pops up on every screen when the last player's time runs out.
+  // It can be brought back from the winner line afterwards.
+  // Only fresh results pop up, and a closed one stays closed on this laptop through reloads
+  // and switching between the wheel and quick-fire.
+  const finalKey = phase === 'done' && waiting.length === 0 && q.endsAt && now - q.endsAt < 30000 ? q.endsAt : null;
+  const [closedKey, setClosedKeyState] = useState<number | null>(() => Number(sessionStorage.getItem(CLOSED_KEY)) || null);
+  const setClosedKey = (k: number | null) => {
+    setClosedKeyState(k);
+    if (k) sessionStorage.setItem(CLOSED_KEY, String(k));
+  };
+  const [replay, setReplay] = useState(false);
+  const celebrating = replay || (finalKey !== null && closedKey !== finalKey);
+  const fanfare = useRef<number | null>(null);
+  useEffect(() => {
+    if (!celebrating) return;
+    const k = replay ? -1 : finalKey;
+    if (fanfare.current === k) return;
+    fanfare.current = k;
+    if (soundOn) sound.win();
+  }, [celebrating, replay, finalKey, soundOn]);
+  const lead = leaders(scores);
+  const overlay = celebrating && lead.winners.length > 0 && (
+    <Celebration
+      winners={lead.winners}
+      score={pts(lead.top)}
+      onClose={() => {
+        setReplay(false);
+        setClosedKey(finalKey);
+        fanfare.current = null;
+      }}
+    />
+  );
+
   // ---------------------------------------------------------------- choose who is in the hot seat
   if (phase === 'choose') {
     return (
@@ -94,7 +128,8 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
             <PlayerCard key={p} player={p} score={scores[p]} onClick={() => choose(p)} />
           ))}
         </div>
-        {played.length === PLAYERS.length && <Winner scores={scores} className="mt-10" />}
+        {played.length === PLAYERS.length && <Winner scores={scores} className="mt-10" onClick={() => setReplay(true)} />}
+        {overlay}
         <div className="flex items-center justify-center gap-2 mt-10">
           <span className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base mr-1">Length</span>
           {QF_LENGTHS.map((sec) => (
@@ -125,6 +160,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
 
   return (
     <div className="grid lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] gap-8 lg:gap-12 items-center">
+      {overlay}
       {/* Clock */}
       <div className="flex flex-col items-center">
         <div className={`relative w-full ${stage ? 'max-w-[min(460px,58vh)]' : 'max-w-[380px]'} aspect-square`}>
@@ -223,7 +259,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
               {q.answered} answered{q.passed ? `, ${q.passed} passed (minus ${q.passed}).` : ', not a single pass.'}
             </p>
             <Scoreboard scores={scores} />
-            {waiting.length === 0 && <Winner scores={scores} className="mt-6" />}
+            {waiting.length === 0 && <Winner scores={scores} className="mt-6" onClick={() => setReplay(true)} />}
             <div className="flex flex-wrap items-center gap-3 mt-8">
               {waiting.map((p) => (
                 <button
@@ -277,16 +313,29 @@ function Scoreboard({ scores }: { scores: Partial<Record<Player, number>> }) {
   );
 }
 
-function Winner({ scores, className = '' }: { scores: Partial<Record<Player, number>>; className?: string }) {
+const CLOSED_KEY = 'roundtable-winner-closed';
+
+/** Everyone on the top score, so a tie shows them all. */
+function leaders(scores: Partial<Record<Player, number>>) {
   const played = PLAYERS.filter((p) => scores[p] !== undefined);
+  if (played.length < PLAYERS.length) return { winners: [] as Player[], top: 0 };
   const top = Math.max(...played.map((p) => scores[p]!));
-  const winners = played.filter((p) => scores[p] === top);
+  return { winners: played.filter((p) => scores[p] === top), top };
+}
+
+function Winner({ scores, className = '', onClick }: { scores: Partial<Record<Player, number>>; className?: string; onClick: () => void }) {
+  const { winners, top } = leaders(scores);
   const names = winners.map((p) => OWNERS[p].name);
   return (
-    <div className={`inline-flex items-center gap-3 px-6 py-3 rounded-full bg-steel-dark text-white font-bold text-[18px] ${className}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      title="Show the winner again"
+      className={`inline-flex items-center gap-3 px-6 py-3 rounded-full bg-steel-dark hover:bg-steel-base text-white font-bold text-[18px] ${className}`}
+    >
       <Trophy size={20} className="text-rust-base" />
       {winners.length === 1 ? `${names[0]} wins with ${pts(top)}` : `It's a tie: ${names.join(' and ')} on ${pts(top)}`}
-    </div>
+    </button>
   );
 }
 
