@@ -8,7 +8,7 @@ import { CircleButton, type RoundProps } from './parts';
 
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProps) {
+export function WheelRound({ state, update, now, soundOn, stage, me, bank }: RoundProps) {
   // A spin started on any screen animates on every screen. A screen that joins after the spin
   // has finished shows where it landed without spinning.
   const spinId = state.spinId;
@@ -62,7 +62,7 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
     landed !== null &&
     update((s) => {
       if (s.current === null) return s;
-      const n = TOPICS[s.current]!.prompts.length;
+      const n = bank.prompts[s.current]!.length;
       return { ...s, prompt: (s.prompt + by + n) % n };
     });
 
@@ -96,6 +96,7 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
 
   const topic = landed !== null ? TOPICS[landed]! : null;
   const owner = topic ? OWNERS[topic.owner] : null;
+  const prompts = landed !== null ? bank.prompts[landed]! : [];
   const lastOpen = state.covered.length === TOPICS.length - 1 && landed !== null;
 
   return (
@@ -150,7 +151,7 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
               <span className="absolute left-0 top-0 bottom-0 w-1 bg-rust-base" />
               <div className="flex items-center justify-between mb-3">
                 <span className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base">
-                  Prompt {state.prompt + 1} / {topic.prompts.length}
+                  Prompt {(state.prompt % prompts.length) + 1} / {prompts.length}
                 </span>
                 <span className="flex gap-1">
                   <RoundIcon onClick={() => stepPrompt(-1)} label="Previous prompt">
@@ -162,7 +163,7 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
                 </span>
               </div>
               <p className={`font-bold leading-snug text-steel-dark ${stage ? 'text-[clamp(24px,2.4vw,34px)] min-h-[3.9em]' : 'text-[22px] min-h-[4em]'}`}>
-                {topic.prompts[state.prompt]}
+                {prompts[state.prompt % prompts.length]}
               </p>
             </div>
             <div className="mt-6 pt-6 border-t border-line">

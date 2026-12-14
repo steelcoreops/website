@@ -6,7 +6,8 @@ import { OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../
 import { sound } from '../../lib/sound';
 import { CircleButton, type RoundProps } from './parts';
 
-export function QuickFireRound({ state, update, now, soundOn, stage }: RoundProps) {
+export function QuickFireRound({ state, update, now, soundOn, stage, bank }: RoundProps) {
+  const n = bank.questions.length;
   const q = state.qf;
   const phase = phaseOf(q, now);
   const scores = allScores(q, now);
@@ -33,10 +34,12 @@ export function QuickFireRound({ state, update, now, soundOn, stage }: RoundProp
       if (ph === 'countdown' || ph === 'live') return cur;
       if (allScores(cur, at)[p] !== undefined) return cur;
       const filed = phaseOf(cur, at) === 'done' ? fileRound(cur, at) : cur;
-      return { ...filed, player: p, startAt: null, endsAt: null, answered: 0, passed: 0, deck: filed.deck.length ? filed.deck : shuffled() };
+      // A fresh shuffle if the bank changed size since the last one, so new questions can come up.
+      const same = filed.deck.length === n;
+      return { ...filed, player: p, startAt: null, endsAt: null, answered: 0, passed: 0, deck: same ? filed.deck : shuffled(n), pos: same ? filed.pos : 0 };
     });
   const go = () => setQf((cur, at) => (phaseOf(cur, at) === 'ready' ? startRound(cur, at) : cur));
-  const next = (answered: boolean) => setQf((cur, at) => (phaseOf(cur, at) === 'live' ? advance(cur, answered) : cur));
+  const next = (answered: boolean) => setQf((cur, at) => (phaseOf(cur, at) === 'live' ? advance(cur, answered, n) : cur));
   const toChoose = () => setQf((cur, at) => (phaseOf(cur, at) === 'done' ? fileRound(cur, at) : { ...cur, player: null, startAt: null, endsAt: null }));
 
   useKeys({
@@ -177,7 +180,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage }: RoundProp
           <>
             <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base mb-4">Question {q.answered + q.passed + 1}</div>
             <p key={q.pos} className={`font-bold leading-[1.1] tracking-[-0.02em] min-h-[2.3em] ${stage ? 'text-[clamp(34px,3.6vw,56px)]' : 'text-[clamp(30px,3.4vw,44px)]'}`}>
-              {questionAt(q)}
+              {questionAt(q, bank.questions)}
             </p>
             <div className="flex flex-wrap gap-3 mt-8">
               <button

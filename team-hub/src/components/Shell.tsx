@@ -15,7 +15,7 @@ export function Shell() {
 
   return (
     <div className="min-h-screen flex flex-col">
-      <header className="bg-steel-dark text-white sticky top-0 z-30">
+      <header className="bg-steel-dark text-white sticky top-0 z-30 print:hidden">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 min-h-16 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 py-2">
           <Link to="/" className="flex items-center gap-4">
             <Logo tone="light" />
@@ -64,7 +64,7 @@ export function Shell() {
 }
 
 const Footer = () => (
-  <footer className="border-t border-line">
+  <footer className="border-t border-line print:hidden">
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 text-xs text-steel-base">
       Steel Core Operations LLP · OC461243 · Confidential, for our team and delivery partners
     </div>
