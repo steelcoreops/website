@@ -233,3 +233,6 @@ export function planSpin(state: RoundtableState, reduceMotion: boolean): { targe
 /** "Rhiannon and Shari", or "Rhiannon, Shari and Toni". */
 export const joinNames = (names: string[]) =>
   names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`;
+
+/** Who reads the questions and presses Next / Pass for a player: the next person along. */
+export const readerFor = (p: Player): Player => PLAYERS[(PLAYERS.indexOf(p) + 1) % PLAYERS.length]!;

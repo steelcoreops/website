@@ -2,7 +2,7 @@ import { Check, SkipForward, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useKeys } from '../../components/roundtable/useKeys';
 import { advance, allScores, fileRound, phaseOf, points, questionAt, shuffled, startRound } from '../../lib/quickfire';
-import { joinNames, OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
+import { joinNames, OWNERS, PLAYERS, readerFor, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { questionsKey } from '../../lib/bank';
 import { Celebration } from '../../components/roundtable/Celebration';
@@ -199,6 +199,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
         <span className="mt-6 px-5 py-2 rounded-full font-bold text-[18px]" style={{ background: player!.fill, color: player!.text }}>
           {player!.name}'s in the hot seat
         </span>
+        <span className="mt-3 text-[16px] font-semibold text-steel-base">{OWNERS[readerFor(q.player!)].name} reads the questions</span>
       </div>
 
       {/* Question, or result */}
@@ -209,6 +210,9 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
             <h2 className="font-bold leading-[1.05] tracking-[-0.025em] text-[clamp(32px,4.5vw,54px)] mb-4">Ready, {player!.name}?</h2>
             <p className="text-[17px] text-steel-base mb-8">
               {q.seconds} seconds. First thing that comes to mind. Every pass costs a point.
+            </p>
+            <p className="text-[17px] text-steel-dark font-semibold -mt-5 mb-8">
+              {OWNERS[readerFor(q.player!)].name} reads the questions out and presses Next or Pass.
             </p>
             <div className="flex flex-wrap items-center gap-5">
               <CircleButton onClick={go}>Go</CircleButton>
@@ -227,7 +231,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
 
         {phase === 'live' && (
           <>
-            <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base mb-4">Question {q.answered + q.passed + 1}</div>
+            <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base mb-4">Question {q.answered + q.passed + 1} · {OWNERS[readerFor(q.player!)].name} reading</div>
             <p key={q.pos} className={`font-bold leading-[1.1] tracking-[-0.02em] min-h-[2.3em] ${stage ? 'text-[clamp(34px,3.6vw,56px)]' : 'text-[clamp(30px,3.4vw,44px)]'}`}>
               {questionAt(q, bank.questions)}
             </p>
