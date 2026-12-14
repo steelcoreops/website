@@ -29,9 +29,6 @@ export function Shell() {
             </NavLink>
             {isAdmin && (
               <>
-                <NavLink to="/roundtable" className={navClass}>
-                  Roundtable
-                </NavLink>
                 <NavLink to="/admin/members" className={navClass}>
                   People
                 </NavLink>
