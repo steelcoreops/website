@@ -4,10 +4,12 @@ import { useKeys } from '../../components/roundtable/useKeys';
 import { advance, allScores, fileRound, phaseOf, questionAt, shuffled, startRound } from '../../lib/quickfire';
 import { OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
+import { questionsKey } from '../../lib/bank';
 import { CircleButton, type RoundProps } from './parts';
 
 export function QuickFireRound({ state, update, now, soundOn, stage, bank }: RoundProps) {
   const n = bank.questions.length;
+  const key = questionsKey(bank.questions);
   const q = state.qf;
   const phase = phaseOf(q, now);
   const scores = allScores(q, now);
@@ -34,9 +36,19 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
       if (ph === 'countdown' || ph === 'live') return cur;
       if (allScores(cur, at)[p] !== undefined) return cur;
       const filed = phaseOf(cur, at) === 'done' ? fileRound(cur, at) : cur;
-      // A fresh shuffle if the bank changed size since the last one, so new questions can come up.
-      const same = filed.deck.length === n;
-      return { ...filed, player: p, startAt: null, endsAt: null, answered: 0, passed: 0, deck: same ? filed.deck : shuffled(n), pos: same ? filed.pos : 0 };
+      // A fresh shuffle if the questions changed since the last one, so edits and new questions come up.
+      const same = filed.deckKey === key && filed.deck.length === n;
+      return {
+        ...filed,
+        player: p,
+        startAt: null,
+        endsAt: null,
+        answered: 0,
+        passed: 0,
+        deck: same ? filed.deck : shuffled(n),
+        pos: same ? filed.pos : 0,
+        deckKey: key,
+      };
     });
   const go = () => setQf((cur, at) => (phaseOf(cur, at) === 'ready' ? startRound(cur, at) : cur));
   const next = (answered: boolean) => setQf((cur, at) => (phaseOf(cur, at) === 'live' ? advance(cur, answered, n) : cur));

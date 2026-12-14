@@ -88,6 +88,7 @@ export const startRound = (q: QuickFire, now: number): QuickFire => {
 
 /** Moves to the next question, reshuffling when the deck runs out. */
 export function advance(q: QuickFire, answered: boolean, n: number): QuickFire {
+  // deckKey is left as it is: the same questions, just a new order.
   const next = { ...q, answered: q.answered + (answered ? 1 : 0), passed: q.passed + (answered ? 0 : 1), pos: q.pos + 1 };
   if (next.pos >= next.deck.length) return { ...next, deck: shuffled(n), pos: 0 };
   return next;

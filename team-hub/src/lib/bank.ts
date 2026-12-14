@@ -31,6 +31,13 @@ export function normaliseBank(raw: unknown): Bank {
   };
 }
 
+/** A short fingerprint of the quick-fire questions, so the game can tell when they have changed. */
+export function questionsKey(questions: string[]) {
+  let h = 0;
+  for (const ch of questions.join('\u0001')) h = (Math.imul(h, 31) + ch.charCodeAt(0)) | 0;
+  return `${questions.length}:${h >>> 0}`;
+}
+
 /** The saved bank, kept up to date on every screen. */
 export function useBank() {
   const [bank, setBank] = useState<Bank>(DEFAULT_BANK);
@@ -55,8 +62,14 @@ export function useBank() {
           setBank(normaliseBank(row.state));
         }
       })
-      .subscribe();
+      .subscribe((status) => {
+        // Catch up on anything saved while this screen was asleep or offline.
+        if (status === 'SUBSCRIBED') load();
+      });
+    const onVisible = () => document.visibilityState === 'visible' && load();
+    document.addEventListener('visibilitychange', onVisible);
     return () => {
+      document.removeEventListener('visibilitychange', onVisible);
       supabase.removeChannel(channel);
     };
   }, [load]);

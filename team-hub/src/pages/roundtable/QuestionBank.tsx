@@ -13,12 +13,14 @@ export function QuestionBank() {
   const [saving, setSaving] = useState(false);
   const [justSaved, setJustSaved] = useState(false);
   const [othersSaved, setOthersSaved] = useState(false);
-  const seen = useRef(bank);
+  const seen = useRef(JSON.stringify(bank));
 
   // Take in saves from other people, unless this person is midway through their own edits.
+  // Compared by content, so the echo of this person's own save is not mistaken for someone else's.
   useEffect(() => {
-    if (bank === seen.current) return;
-    seen.current = bank;
+    const json = JSON.stringify(bank);
+    if (json === seen.current) return;
+    seen.current = json;
     if (dirty) setOthersSaved(true);
     else setDraft(bank);
   }, [bank, dirty]);
@@ -26,8 +28,21 @@ export function QuestionBank() {
   useEffect(() => {
     if (!dirty) return;
     const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    // Links inside the hub (back to On Air, the header) ask before throwing edits away.
+    const onClick = (e: MouseEvent) => {
+      const a = (e.target as HTMLElement).closest('a');
+      if (!a || e.metaKey || e.ctrlKey || a.target === '_blank') return;
+      if (!window.confirm('You have unsaved changes to the question bank. Leave without saving?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
     window.addEventListener('beforeunload', warn);
-    return () => window.removeEventListener('beforeunload', warn);
+    document.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', onClick, true);
+    };
   }, [dirty]);
 
   const change = (next: Bank) => {
@@ -38,8 +53,15 @@ export function QuestionBank() {
   const setPrompts = (t: number, list: string[]) => change({ ...draft, prompts: draft.prompts.map((p, i) => (i === t ? list : p)) });
   const setQuestions = (list: string[]) => change({ ...draft, questions: list });
 
+  const blank = (list: string[]) => !list.some((x) => x.trim());
+  const emptyList = draft.prompts.findIndex(blank);
+  const emptyNote =
+    emptyList >= 0 ? `${TOPICS[emptyList]!.title} needs at least one prompt.` : blank(draft.questions) ? 'Quick-fire needs at least one question.' : '';
+
   const onSave = async () => {
+    if (emptyNote) return;
     setSaving(true);
+    seen.current = JSON.stringify(normaliseBank(draft));
     const ok = await save(draft);
     setSaving(false);
     if (ok) {
@@ -118,12 +140,12 @@ export function QuestionBank() {
         <div className="sticky bottom-4 mt-8 print:hidden">
           <div className="flex flex-wrap items-center gap-3 bg-steel-dark text-white rounded-full pl-6 pr-2 py-2 shadow-[0_12px_30px_-10px_rgb(26_35_50/0.6)]">
             <span className="text-[14px] font-bold flex-1">
-              {othersSaved ? 'Someone else saved changes while you were editing. Saving yours will replace theirs.' : 'You have unsaved changes.'}
+              {emptyNote || (othersSaved ? 'Someone else saved changes while you were editing. Saving yours will replace theirs.' : 'You have unsaved changes.')}
             </span>
             <button type="button" onClick={onDiscard} className="px-4 py-2 text-[14px] font-bold text-white/75 hover:text-white">
               Discard
             </button>
-            <Button onClick={onSave} disabled={saving}>
+            <Button onClick={onSave} disabled={saving || Boolean(emptyNote)}>
               {saving ? 'Saving…' : 'Save changes'}
             </Button>
           </div>
