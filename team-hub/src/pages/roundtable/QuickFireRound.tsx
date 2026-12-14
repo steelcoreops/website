@@ -2,7 +2,7 @@ import { Check, SkipForward, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useKeys } from '../../components/roundtable/useKeys';
 import { advance, allScores, fileRound, phaseOf, points, questionAt, shuffled, startRound } from '../../lib/quickfire';
-import { OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
+import { joinNames, OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { questionsKey } from '../../lib/bank';
 import { Celebration } from '../../components/roundtable/Celebration';
@@ -107,6 +107,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
       winners={lead.winners}
       score={pts(lead.top)}
       onClose={() => {
+        sound.stopWin();
         setReplay(false);
         setClosedKey(finalKey);
         fanfare.current = null;
@@ -334,7 +335,7 @@ function Winner({ scores, className = '', onClick }: { scores: Partial<Record<Pl
       className={`inline-flex items-center gap-3 px-6 py-3 rounded-full bg-steel-dark hover:bg-steel-base text-white font-bold text-[18px] ${className}`}
     >
       <Trophy size={20} className="text-rust-base" />
-      {winners.length === 1 ? `${names[0]} wins with ${pts(top)}` : `It's a tie: ${names.join(' and ')} on ${pts(top)}`}
+      {winners.length === 1 ? `${names[0]} wins with ${pts(top)}` : `It's a tie: ${joinNames(names)} on ${pts(top)}`}
     </button>
   );
 }
