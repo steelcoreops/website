@@ -1,0 +1,172 @@
+// Roundtable: the topic wheel used when the team films content together.
+// Topics and prompts live here. Change a prompt, push, and it is live after the deploy.
+
+export type Owner = 'toni' | 'shari' | 'rhiannon' | 'everyone';
+
+export const OWNERS: Record<Owner, { name: string; fill: string; text: string; accent: string }> = {
+  toni: { name: 'Toni', fill: '#E07F3E', text: '#1A2332', accent: '#1A2332' },
+  shari: { name: 'Shari', fill: '#1A2332', text: '#FFFFFF', accent: '#E07F3E' },
+  rhiannon: { name: 'Rhiannon', fill: '#5E7387', text: '#FFFFFF', accent: '#F3B48A' },
+  everyone: { name: 'Everyone', fill: '#F5F7F9', text: '#1A2332', accent: '#C8631F' },
+};
+
+export type Topic = { title: string; label: string[]; owner: Owner; prompts: string[] };
+
+// Order alternates owners round the wheel.
+export const TOPICS: Topic[] = [
+  {
+    title: 'Digital transformation',
+    label: ['DIGITAL', 'TRANSFORMATION'],
+    owner: 'toni',
+    prompts: [
+      'What does digital transformation actually mean for a business that sells expertise, not products?',
+      'Where do most transformation projects quietly fail: the tech, the people, or the process?',
+      'Is AI a real transformation, or just the latest tool everyone is rushing to bolt on?',
+      'What is the first thing a founder should change, and what should they leave well alone?',
+      'How do you tell real transformation from expensive box-ticking?',
+    ],
+  },
+  {
+    title: 'Capacity issues',
+    label: ['CAPACITY', 'ISSUES'],
+    owner: 'shari',
+    prompts: [
+      'Is a capacity problem ever really a capacity problem, or a systems problem in disguise?',
+      'When should a business hire, and when should it automate instead?',
+      'What breaks first when a team is stretched too thin?',
+      'How do you grow output without just adding more hours or more heads?',
+      'What is the warning sign that you are at capacity, before it becomes a crisis?',
+    ],
+  },
+  {
+    title: 'Founder dependency',
+    label: ['FOUNDER', 'DEPENDENCY'],
+    owner: 'rhiannon',
+    prompts: [
+      'What is the one thing in your business that would fall over if you took a month off?',
+      'Why do so many founders secretly like being the bottleneck?',
+      'How do you tell the difference between being needed and being indispensable?',
+      'What is the first role a founder should design themselves out of?',
+      'Can a business be valuable if it cannot run without its owner?',
+    ],
+  },
+  {
+    title: 'Tech stack simplification',
+    label: ['TECH STACK', 'SIMPLIFICATION'],
+    owner: 'toni',
+    prompts: [
+      'How many tools is too many before the stack starts running the business instead of the other way round?',
+      'What is the most overrated piece of software founders refuse to let go of?',
+      'If you could rip out one category of tool tomorrow, what would it be?',
+      'Does every new hire bring a new subscription, and how do you stop that?',
+      'What is the real cost of a bloated stack that never shows up on an invoice?',
+    ],
+  },
+  {
+    title: 'Accountability',
+    label: ['ACCOUNTABILITY'],
+    owner: 'shari',
+    prompts: [
+      'Who owns a result when everyone technically touched it?',
+      'Does accountability come from systems, culture, or the person at the top?',
+      'What is the difference between accountability and blame, and where do teams confuse them?',
+      'How do you hold people accountable without micromanaging them?',
+      'What happens to a business when the founder is accountable to no one?',
+    ],
+  },
+  {
+    title: 'Communication gaps',
+    label: ['COMMUNICATION', 'GAPS'],
+    owner: 'rhiannon',
+    prompts: [
+      'Where do most messages get lost: between people, between tools, or between meetings?',
+      "What is the real cost of ‘I thought someone else was handling that’?",
+      'Does more communication fix gaps, or just create more noise?',
+      'How much of a communication problem is actually a documentation problem?',
+      'What is one thing every team assumes is written down somewhere but is not?',
+    ],
+  },
+  {
+    title: 'Team inefficiencies',
+    label: ['TEAM', 'INEFFICIENCIES'],
+    owner: 'everyone',
+    prompts: [
+      'What is the most common bottleneck you see inside small teams?',
+      'Is the problem usually the people, the process, or the lack of one?',
+      'Which meeting could most teams cancel tomorrow with zero consequence?',
+      "When does ‘we have always done it this way’ cost the most?",
+      'What is one inefficiency founders create themselves without realising?',
+    ],
+  },
+];
+
+export const SPIN_MS = 4400;
+export const TIMER_PRESETS = [3, 5, 7];
+
+export type Timer = {
+  /** Length in seconds. */
+  duration: number;
+  /** When running: the moment it reaches zero (ms since epoch). Null when paused or stopped. */
+  endsAt: number | null;
+  /** Seconds left while paused. */
+  remaining: number;
+};
+
+export type RoundtableState = {
+  covered: number[];
+  /** Total wheel rotation in degrees. Only ever grows, so every spin turns forwards. */
+  rotation: number;
+  /** The topic the wheel landed on, or null between topics. */
+  current: number | null;
+  prompt: number;
+  spinId: string | null;
+  spunAt: number;
+  spunBy: string | null;
+  timer: Timer;
+};
+
+export const freshState = (duration = 300): RoundtableState => ({
+  covered: [],
+  rotation: 0,
+  current: null,
+  prompt: 0,
+  spinId: null,
+  spunAt: 0,
+  spunBy: null,
+  timer: { duration, endsAt: null, remaining: duration },
+});
+
+/** Fills gaps in a stored state (an empty row, or one saved by an older version). */
+export function normalise(raw: unknown): RoundtableState {
+  const base = freshState();
+  if (!raw || typeof raw !== 'object') return base;
+  const s = { ...base, ...(raw as Partial<RoundtableState>) };
+  s.timer = { ...base.timer, ...((raw as Partial<RoundtableState>).timer ?? {}) };
+  s.covered = Array.isArray(s.covered) ? s.covered.filter((i) => Number.isInteger(i) && i >= 0 && i < TOPICS.length) : [];
+  if (s.current !== null && !(s.current >= 0 && s.current < TOPICS.length)) s.current = null;
+  return s;
+}
+
+const SEG = 360 / TOPICS.length;
+
+/** Picks an uncovered topic and the rotation that lands the pointer on it. Null when all are covered. */
+export function planSpin(state: RoundtableState, reduceMotion: boolean): { target: number; rotation: number } | null {
+  const open = TOPICS.map((_, i) => i).filter((i) => !state.covered.includes(i));
+  if (!open.length) return null;
+  const target = open[Math.floor(Math.random() * open.length)]!;
+  const mid = (target + 0.5) * SEG;
+  let rotation = state.rotation + (reduceMotion ? 1 : 5) * 360;
+  const wantMod = (((-mid) % 360) + 360) % 360;
+  const haveMod = ((rotation % 360) + 360) % 360;
+  rotation += (wantMod - haveMod + 360) % 360;
+  rotation += (Math.random() * 2 - 1) * (SEG / 2 - 6);
+  return { target, rotation };
+}
+
+/** Seconds left on the timer at this moment. */
+export function secondsLeft(t: Timer, now: number) {
+  if (t.endsAt === null) return t.remaining;
+  return Math.max(0, Math.ceil((t.endsAt - now) / 1000));
+}
+
+export const mmss = (s: number) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
