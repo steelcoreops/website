@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Bank } from '../../lib/bank';
 import type { RoundtableState } from '../../lib/roundtable';
 
 export type RoundProps = {
@@ -8,6 +9,7 @@ export type RoundProps = {
   soundOn: boolean;
   stage: boolean;
   me: string | null;
+  bank: Bank;
 };
 
 /** The big rust action button. Never greys out: while busy it keeps its colour and ignores clicks. */

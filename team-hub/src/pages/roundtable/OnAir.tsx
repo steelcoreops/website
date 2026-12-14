@@ -1,4 +1,4 @@
-import { Maximize2, Play, Zap } from 'lucide-react';
+import { BookOpen, Maximize2, Play, Zap } from 'lucide-react';
 import { Link } from 'react-router';
 import { Badge, Eyebrow, Title } from '../../components/ui';
 
@@ -42,6 +42,22 @@ export function OnAir() {
             </Link>
           </div>
         </div>
+
+        <Link
+          to="/on-air/bank"
+          className="group block bg-white border border-line rounded-[18px] shadow-sm p-7 transition-all hover:shadow-md hover:border-rust-base/50 hover:-translate-y-0.5"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <span className="font-mono text-xs font-bold text-rust-base">02</span>
+            <BookOpen size={18} className="text-rust-base" />
+          </div>
+          <h2 className="font-bold tracking-[-0.01em] text-2xl leading-snug mt-3 mb-2 group-hover:text-rust-dark transition-colors">Question bank</h2>
+          <p className="text-[15px] text-steel-base leading-relaxed">
+            Every topic prompt and quick-fire question that could come up, to read ahead of filming. Change the wording, add new ones or cut any you
+            don't like. Print it or save it as a PDF.
+          </p>
+          <span className="inline-flex items-center gap-1.5 mt-6 text-sm font-bold text-rust-dark">Open the bank →</span>
+        </Link>
       </div>
     </div>
   );

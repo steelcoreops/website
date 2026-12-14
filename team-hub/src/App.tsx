@@ -12,6 +12,7 @@ import { Login } from './pages/Login';
 import { NotFound } from './pages/NotFound';
 import { Roundtable } from './pages/roundtable/Roundtable';
 import { OnAir } from './pages/roundtable/OnAir';
+import { QuestionBank } from './pages/roundtable/QuestionBank';
 import { PageView } from './pages/PageView';
 import { SpaceIndex } from './pages/SpaceIndex';
 import { SpaceLayout } from './pages/SpaceLayout';
@@ -58,6 +59,7 @@ export function App() {
               <Route path=":pageSlug/edit" element={<RequireAdmin><Suspense fallback={<Spinner />}><PageEditor /></Suspense></RequireAdmin>} />
             </Route>
             <Route path="on-air" element={<RequireAdmin><OnAir /></RequireAdmin>} />
+            <Route path="on-air/bank" element={<RequireAdmin><QuestionBank /></RequireAdmin>} />
             <Route path="roundtable" element={<RequireAdmin><Roundtable /></RequireAdmin>} />
             <Route path="admin/members" element={<RequireAdmin><Members /></RequireAdmin>} />
             <Route path="admin/spaces" element={<RequireAdmin><Spaces /></RequireAdmin>} />

@@ -8,6 +8,7 @@ import { fileRound, phaseOf } from '../../lib/quickfire';
 import { freshState, TOPICS, type RoundtableState } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { useRoundtable } from '../../lib/useRoundtable';
+import { useBank } from '../../lib/bank';
 import { QuickFireRound } from './QuickFireRound';
 import { WheelRound } from './WheelRound';
 
@@ -18,6 +19,7 @@ export function Roundtable({ stage = false }: { stage?: boolean }) {
   const [soundOn, setSoundOn] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
   const fullscreen = useFullscreen();
+  const { bank } = useBank();
 
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 100);
@@ -53,7 +55,7 @@ export function Roundtable({ stage = false }: { stage?: boolean }) {
     update((s) => ({ ...freshState(), rotation: s.rotation, topicSeconds: s.topicSeconds, qf: { ...freshState().qf, seconds: s.qf.seconds } }));
   };
 
-  const props = { state, update, now, soundOn, stage, me };
+  const props = { state, update, now, soundOn, stage, me, bank };
   const pad = stage ? 'px-6 lg:px-10' : '';
 
   return (

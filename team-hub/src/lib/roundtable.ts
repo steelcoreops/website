@@ -131,6 +131,8 @@ export type QuickFire = {
   /** Shuffled question order, shared by every player so nobody gets a repeat. */
   deck: number[];
   pos: number;
+  /** Fingerprint of the questions the deck was shuffled from. A different one means reshuffle. */
+  deckKey: string;
   /** Final scores for players who have finished a round. */
   scores: Partial<Record<Player, number>>;
 };
@@ -164,6 +166,7 @@ export const freshQuickFire = (seconds = 60): QuickFire => ({
   passed: 0,
   deck: [],
   pos: 0,
+  deckKey: '',
   scores: {},
 });
 

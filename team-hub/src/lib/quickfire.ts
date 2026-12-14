@@ -48,8 +48,9 @@ export const QUESTIONS: string[] = [
   'The one report you actually read?',
 ];
 
-export const shuffled = () => {
-  const a = QUESTIONS.map((_, i) => i);
+/** A shuffled order for a bank of n questions. */
+export const shuffled = (n: number) => {
+  const a = Array.from({ length: n }, (_, i) => i);
   for (let i = a.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
     [a[i], a[j]] = [a[j]!, a[i]!];
@@ -58,7 +59,7 @@ export const shuffled = () => {
 };
 
 /** The question at this point in the deck. Falls back to the first if a question was cut after shuffling. */
-export const questionAt = (q: QuickFire) => QUESTIONS[q.deck[q.pos] ?? -1] ?? QUESTIONS[0]!;
+export const questionAt = (q: QuickFire, questions: string[]) => questions[q.deck[q.pos] ?? -1] ?? questions[0] ?? '';
 
 export type Phase = 'choose' | 'ready' | 'countdown' | 'live' | 'done';
 
@@ -86,8 +87,9 @@ export const startRound = (q: QuickFire, now: number): QuickFire => {
 };
 
 /** Moves to the next question, reshuffling when the deck runs out. */
-export function advance(q: QuickFire, answered: boolean): QuickFire {
+export function advance(q: QuickFire, answered: boolean, n: number): QuickFire {
+  // deckKey is left as it is: the same questions, just a new order.
   const next = { ...q, answered: q.answered + (answered ? 1 : 0), passed: q.passed + (answered ? 0 : 1), pos: q.pos + 1 };
-  if (next.pos >= next.deck.length) return { ...next, deck: shuffled(), pos: 0 };
+  if (next.pos >= next.deck.length) return { ...next, deck: shuffled(n), pos: 0 };
   return next;
 }
