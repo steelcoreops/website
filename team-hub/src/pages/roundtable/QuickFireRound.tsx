@@ -1,7 +1,7 @@
 import { Check, SkipForward, Trophy } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useKeys } from '../../components/roundtable/useKeys';
-import { advance, allScores, fileRound, phaseOf, questionAt, shuffled, startRound } from '../../lib/quickfire';
+import { advance, allScores, fileRound, phaseOf, points, questionAt, shuffled, startRound } from '../../lib/quickfire';
 import { OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { questionsKey } from '../../lib/bank';
@@ -87,7 +87,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
         <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-rust-dark mb-3">Quick-fire round</div>
         <h2 className="font-bold leading-[1.05] tracking-[-0.025em] text-[clamp(34px,5vw,60px)] mb-4">Who's in the hot seat?</h2>
         <p className="text-[17px] text-steel-base max-w-[48ch] mx-auto">
-          {q.seconds} seconds. Answer as many as you can. Pass if you must. Most answers wins.
+          {q.seconds} seconds in the hot seat. A point for every answer, minus a point for every pass. Most points wins.
         </p>
         <div className="grid sm:grid-cols-3 gap-4 mt-10">
           {PLAYERS.map((p) => (
@@ -148,13 +148,13 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
               <span key={countdown} className="font-bold text-rust-base leading-none text-[clamp(90px,14vw,170px)] animate-pulse">{countdown}</span>
             ) : phase === 'done' ? (
               <>
-                <span className="font-bold leading-none tracking-[-0.04em] text-[clamp(80px,12vw,150px)] text-rust-dark">{q.answered}</span>
-                <span className="text-[15px] font-bold text-steel-base mt-1">answered</span>
+                <span className="font-bold leading-none tracking-[-0.04em] text-[clamp(80px,12vw,150px)] text-rust-dark">{num(points(q))}</span>
+                <span className="text-[15px] font-bold text-steel-base mt-1">{Math.abs(points(q)) === 1 ? 'point' : 'points'}</span>
               </>
             ) : (
               <>
                 <span className={`font-bold leading-none tabular-nums tracking-[-0.04em] text-[clamp(80px,12vw,150px)] ${hurry ? 'text-rust-dark' : ''}`}>{secsLeft}</span>
-                <span className="text-[15px] font-bold text-steel-base mt-1">{phase === 'live' ? `${q.answered} answered` : 'seconds'}</span>
+                <span className="text-[15px] font-bold text-steel-base mt-1">{phase === 'live' ? `Score ${num(points(q))}` : 'seconds'}</span>
               </>
             )}
           </div>
@@ -171,7 +171,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
             <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-rust-dark mb-3">Quick-fire round</div>
             <h2 className="font-bold leading-[1.05] tracking-[-0.025em] text-[clamp(32px,4.5vw,54px)] mb-4">Ready, {player!.name}?</h2>
             <p className="text-[17px] text-steel-base mb-8">
-              {q.seconds} seconds. First thing that comes to mind. Pass if you must.
+              {q.seconds} seconds. First thing that comes to mind. Every pass costs a point.
             </p>
             <div className="flex flex-wrap items-center gap-5">
               <CircleButton onClick={go}>Go</CircleButton>
@@ -207,7 +207,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
                 onClick={() => next(false)}
                 className="inline-flex items-center gap-2 px-7 py-4 rounded-full bg-white border border-line hover:border-steel-dark text-steel-dark font-bold text-xl active:scale-[0.97]"
               >
-                <SkipForward size={20} /> Pass
+                <SkipForward size={20} /> Pass <span className="text-rust-dark">−1</span>
               </button>
             </div>
           </>
@@ -217,9 +217,11 @@ export function QuickFireRound({ state, update, now, soundOn, stage, bank }: Rou
           <div className="py-2">
             <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-rust-dark mb-3">Time!</div>
             <h2 className="font-bold leading-[1.05] tracking-[-0.025em] text-[clamp(30px,4vw,48px)] mb-2">
-              {player!.name}: {q.answered} in {q.seconds} seconds
+              {player!.name}: {pts(points(q))}
             </h2>
-            <p className="text-[16px] text-steel-base mb-7">{q.passed ? `${q.passed} passed.` : 'Not a single pass.'}</p>
+            <p className="text-[16px] text-steel-base mb-7">
+              {q.answered} answered{q.passed ? `, ${q.passed} passed (minus ${q.passed}).` : ', not a single pass.'}
+            </p>
             <Scoreboard scores={scores} />
             {waiting.length === 0 && <Winner scores={scores} className="mt-6" />}
             <div className="flex flex-wrap items-center gap-3 mt-8">
@@ -257,7 +259,7 @@ function PlayerCard({ player, score, onClick }: { player: Player; score?: number
     >
       <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] opacity-70 mb-2">{score === undefined ? 'Up next?' : 'Played'}</div>
       <div className="font-bold text-[34px] leading-none tracking-[-0.02em]">{o.name}</div>
-      <div className="mt-5 text-[15px] font-bold">{score === undefined ? 'Take the hot seat' : `${score} answered`}</div>
+      <div className="mt-5 text-[15px] font-bold">{score === undefined ? 'Take the hot seat' : pts(score)}</div>
     </button>
   );
 }
@@ -268,7 +270,7 @@ function Scoreboard({ scores }: { scores: Partial<Record<Player, number>> }) {
       {PLAYERS.map((p) => (
         <div key={p} className="rounded-sm border border-line bg-paper px-4 py-3">
           <div className="text-[13px] font-bold text-steel-base">{OWNERS[p].name}</div>
-          <div className="font-bold text-[30px] leading-tight tabular-nums">{scores[p] ?? '–'}</div>
+          <div className="font-bold text-[30px] leading-tight tabular-nums">{scores[p] === undefined ? '–' : num(scores[p]!)}</div>
         </div>
       ))}
     </div>
@@ -276,13 +278,18 @@ function Scoreboard({ scores }: { scores: Partial<Record<Player, number>> }) {
 }
 
 function Winner({ scores, className = '' }: { scores: Partial<Record<Player, number>>; className?: string }) {
-  const top = Math.max(...PLAYERS.map((p) => scores[p] ?? 0));
-  const winners = PLAYERS.filter((p) => (scores[p] ?? 0) === top);
+  const played = PLAYERS.filter((p) => scores[p] !== undefined);
+  const top = Math.max(...played.map((p) => scores[p]!));
+  const winners = played.filter((p) => scores[p] === top);
   const names = winners.map((p) => OWNERS[p].name);
   return (
     <div className={`inline-flex items-center gap-3 px-6 py-3 rounded-full bg-steel-dark text-white font-bold text-[18px] ${className}`}>
       <Trophy size={20} className="text-rust-base" />
-      {winners.length === 1 ? `${names[0]} wins with ${top}` : `It's a tie: ${names.join(' and ')} on ${top}`}
+      {winners.length === 1 ? `${names[0]} wins with ${pts(top)}` : `It's a tie: ${names.join(' and ')} on ${pts(top)}`}
     </div>
   );
 }
+
+/** A score with a proper minus sign, as on the Pass button. */
+const num = (n: number) => (n < 0 ? `\u2212${-n}` : String(n));
+const pts = (n: number) => `${num(n)} ${Math.abs(n) === 1 ? 'point' : 'points'}`;
