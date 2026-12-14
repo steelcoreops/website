@@ -57,6 +57,9 @@ export const shuffled = () => {
   return a;
 };
 
+/** The question at this point in the deck. Falls back to the first if a question was cut after shuffling. */
+export const questionAt = (q: QuickFire) => QUESTIONS[q.deck[q.pos] ?? -1] ?? QUESTIONS[0]!;
+
 export type Phase = 'choose' | 'ready' | 'countdown' | 'live' | 'done';
 
 export function phaseOf(q: QuickFire, now: number): Phase {

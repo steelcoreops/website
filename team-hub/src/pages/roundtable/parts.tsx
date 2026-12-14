@@ -14,12 +14,15 @@ export type RoundProps = {
 export function CircleButton({
   onClick,
   busy,
+  nudge,
   className = '',
   tone = 'rust',
   children,
 }: {
   onClick: () => void;
   busy?: boolean;
+  /** Pulses with a halo to say "time to move on". */
+  nudge?: boolean;
   className?: string;
   tone?: 'rust' | 'dark';
   children: ReactNode;
@@ -34,8 +37,8 @@ export function CircleButton({
       onClick={busy ? undefined : onClick}
       aria-disabled={busy || undefined}
       className={`inline-flex items-center justify-center gap-2.5 min-w-[220px] px-14 py-4 rounded-full text-white font-bold text-2xl tracking-[-0.01em] transition-all ${colours} ${
-        busy ? 'cursor-progress animate-pulse' : 'active:scale-[0.97] hover:-translate-y-0.5'
-      } ${className}`}
+        busy ? 'cursor-progress' : 'active:scale-[0.97] hover:-translate-y-0.5'
+      } ${nudge ? 'rt-halo' : ''} ${className}`}
     >
       {children}
     </button>

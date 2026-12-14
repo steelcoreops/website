@@ -50,7 +50,7 @@ export function Roundtable({ stage = false }: { stage?: boolean }) {
       return;
     }
     setConfirmReset(false);
-    update((s) => ({ ...freshState(), rotation: s.rotation, qf: { ...freshState().qf, seconds: s.qf.seconds } }));
+    update((s) => ({ ...freshState(), rotation: s.rotation, topicSeconds: s.topicSeconds, qf: { ...freshState().qf, seconds: s.qf.seconds } }));
   };
 
   const props = { state, update, now, soundOn, stage, me };
@@ -119,7 +119,7 @@ export function Roundtable({ stage = false }: { stage?: boolean }) {
       </div>
 
       <div className={`flex flex-wrap items-center justify-between gap-3 text-[13px] text-steel-base ${stage ? `${pad} pb-5` : 'mt-10'}`}>
-        <span>{state.mode === 'wheel' ? 'Space spins · arrows change the prompt' : 'Space starts and moves on · P passes'}</span>
+        <span>{state.mode === 'wheel' ? 'Space spins · arrows change the prompt · T pauses the clock' : 'Space starts and moves on · P passes'}</span>
         <button type="button" onClick={resetSession} className={`font-semibold underline underline-offset-4 ${confirmReset ? 'text-danger' : 'hover:text-rust-dark'}`}>
           {confirmReset ? 'Click again to reset for everyone' : 'Reset whole session'}
         </button>

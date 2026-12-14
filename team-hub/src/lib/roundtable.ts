@@ -102,6 +102,16 @@ export const TOPICS: Topic[] = [
 
 export const SPIN_MS = 4400;
 
+/** Time per topic, chosen at the start of the session. */
+export const TOPIC_LENGTHS = [180, 300];
+
+export type TopicTimer = {
+  /** When the current topic's time runs out (ms since epoch). Null while paused or before the first spin. */
+  endsAt: number | null;
+  /** Seconds left while paused. */
+  pausedLeft: number | null;
+};
+
 export type Player = Exclude<Owner, 'everyone'>;
 export const PLAYERS: Player[] = ['toni', 'shari', 'rhiannon'];
 export const QF_LENGTHS = [30, 60, 90];
@@ -126,6 +136,8 @@ export type QuickFire = {
 };
 
 export type RoundtableState = {
+  /** Goes up by one on every change, so a screen can ignore echoes of older saves. */
+  seq: number;
   mode: 'wheel' | 'quickfire';
   covered: number[];
   /** Total wheel rotation in degrees. Only ever grows, so every spin turns forwards. */
@@ -136,6 +148,8 @@ export type RoundtableState = {
   spinId: string | null;
   spunAt: number;
   spunBy: string | null;
+  topicSeconds: number;
+  timer: TopicTimer;
   qf: QuickFire;
 };
 
@@ -152,6 +166,7 @@ export const freshQuickFire = (seconds = 60): QuickFire => ({
 });
 
 export const freshState = (): RoundtableState => ({
+  seq: 0,
   mode: 'wheel',
   covered: [],
   rotation: 0,
@@ -160,6 +175,8 @@ export const freshState = (): RoundtableState => ({
   spinId: null,
   spunAt: 0,
   spunBy: null,
+  topicSeconds: 180,
+  timer: { endsAt: null, pausedLeft: null },
   qf: freshQuickFire(),
 });
 
@@ -173,11 +190,25 @@ export function normalise(raw: unknown): RoundtableState {
   s.covered = Array.isArray(s.covered) ? s.covered.filter((i) => Number.isInteger(i) && i >= 0 && i < TOPICS.length) : [];
   if (s.current !== null && !(s.current >= 0 && s.current < TOPICS.length)) s.current = null;
   if (s.qf.player !== null && !PLAYERS.includes(s.qf.player)) s.qf.player = null;
-  if (!Array.isArray(s.qf.deck)) s.qf.deck = [];
+  if (typeof s.seq !== 'number') s.seq = 0;
+  if (!TOPIC_LENGTHS.includes(s.topicSeconds)) s.topicSeconds = 180;
+  // Older saves used a different timer shape; keep only what this version understands.
+  const t = (r.timer ?? {}) as Partial<TopicTimer>;
+  s.timer = { endsAt: typeof t.endsAt === 'number' ? t.endsAt : null, pausedLeft: typeof t.pausedLeft === 'number' ? t.pausedLeft : null };
+  s.qf.deck = Array.isArray(s.qf.deck) ? s.qf.deck.filter((i) => Number.isInteger(i) && i >= 0) : [];
+  if (s.qf.pos >= s.qf.deck.length) s.qf.pos = 0;
+  if (!s.qf.scores || typeof s.qf.scores !== 'object') s.qf.scores = {};
   return s;
 }
 
 const SEG = 360 / TOPICS.length;
+
+/** Seconds left on the current topic. Shows the full length while the wheel is still turning. */
+export function topicLeft(s: RoundtableState, now: number) {
+  if (s.timer.pausedLeft !== null) return s.timer.pausedLeft;
+  if (s.timer.endsAt === null) return s.topicSeconds;
+  return Math.min(s.topicSeconds, Math.max(0, Math.ceil((s.timer.endsAt - now) / 1000)));
+}
 
 /** Picks an uncovered topic and the rotation that lands the pointer on it. Null when all are covered. */
 export function planSpin(state: RoundtableState, reduceMotion: boolean): { target: number; rotation: number } | null {

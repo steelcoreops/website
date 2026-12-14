@@ -1,7 +1,7 @@
 import { Check, SkipForward, Trophy } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useKeys } from '../../components/roundtable/useKeys';
-import { advance, allScores, fileRound, phaseOf, QUESTIONS, shuffled, startRound } from '../../lib/quickfire';
+import { advance, allScores, fileRound, phaseOf, questionAt, shuffled, startRound } from '../../lib/quickfire';
 import { OWNERS, PLAYERS, QF_LENGTHS, type Player, type QuickFire } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { CircleButton, type RoundProps } from './parts';
@@ -13,11 +13,25 @@ export function QuickFireRound({ state, update, now, soundOn, stage }: RoundProp
   const secsLeft = q.endsAt ? Math.max(0, Math.ceil((q.endsAt - now) / 1000)) : q.seconds;
   const countdown = q.startAt ? Math.max(1, Math.ceil((q.startAt - now) / 1000)) : 3;
   const player = q.player ? OWNERS[q.player] : null;
+  const [confirmClear, setConfirmClear] = useState(false);
+  const clearScores = () => {
+    if (!confirmClear) {
+      setConfirmClear(true);
+      setTimeout(() => setConfirmClear(false), 4000);
+      return;
+    }
+    setConfirmClear(false);
+    setQf((cur) => ({ ...cur, scores: {} }));
+  };
 
   const setQf = (change: (q: QuickFire, at: number) => QuickFire) => update((s) => ({ ...s, qf: change(s.qf, Date.now()) }));
 
   const choose = (p: Player) =>
     setQf((cur, at) => {
+      // Never interrupt a round that someone has already started on another laptop.
+      const ph = phaseOf(cur, at);
+      if (ph === 'countdown' || ph === 'live') return cur;
+      if (allScores(cur, at)[p] !== undefined) return cur;
       const filed = phaseOf(cur, at) === 'done' ? fileRound(cur, at) : cur;
       return { ...filed, player: p, startAt: null, endsAt: null, answered: 0, passed: 0, deck: filed.deck.length ? filed.deck : shuffled() };
     });
@@ -81,8 +95,8 @@ export function QuickFireRound({ state, update, now, soundOn, stage }: RoundProp
             </button>
           ))}
           {played.length > 0 && (
-            <button type="button" onClick={() => setQf((cur) => ({ ...cur, scores: {} }))} className="ml-4 text-[13px] font-semibold text-steel-base underline underline-offset-4 hover:text-rust-dark">
-              Clear scores
+            <button type="button" onClick={clearScores} className={`ml-4 text-[13px] font-semibold underline underline-offset-4 ${confirmClear ? 'text-danger' : 'text-steel-base hover:text-rust-dark'}`}>
+              {confirmClear ? 'Click again to clear for everyone' : 'Clear scores'}
             </button>
           )}
         </div>
@@ -163,7 +177,7 @@ export function QuickFireRound({ state, update, now, soundOn, stage }: RoundProp
           <>
             <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base mb-4">Question {q.answered + q.passed + 1}</div>
             <p key={q.pos} className={`font-bold leading-[1.1] tracking-[-0.02em] min-h-[2.3em] ${stage ? 'text-[clamp(34px,3.6vw,56px)]' : 'text-[clamp(30px,3.4vw,44px)]'}`}>
-              {QUESTIONS[q.deck[q.pos] ?? 0]}
+              {questionAt(q)}
             </p>
             <div className="flex flex-wrap gap-3 mt-8">
               <button
@@ -221,8 +235,9 @@ function PlayerCard({ player, score, onClick }: { player: Player; score?: number
   return (
     <button
       type="button"
-      onClick={onClick}
-      className="group rounded-[18px] p-7 text-left transition-all hover:-translate-y-1 shadow-[0_10px_30px_-12px_rgb(26_35_50/0.35)]"
+      onClick={score === undefined ? onClick : undefined}
+      aria-disabled={score !== undefined || undefined}
+      className={`group rounded-[18px] p-7 text-left transition-all shadow-[0_10px_30px_-12px_rgb(26_35_50/0.35)] ${score === undefined ? 'hover:-translate-y-1' : 'cursor-default opacity-80'}`}
       style={{ background: o.fill, color: o.text }}
     >
       <div className="text-[11.5px] font-bold uppercase tracking-[0.1em] opacity-70 mb-2">{score === undefined ? 'Up next?' : 'Played'}</div>

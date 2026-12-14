@@ -1,8 +1,8 @@
-import { ChevronLeft, ChevronRight, Zap } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Pause, Play, Zap } from 'lucide-react';
 import { useEffect, useMemo, useRef } from 'react';
 import { useKeys } from '../../components/roundtable/useKeys';
 import { Wheel } from '../../components/roundtable/Wheel';
-import { OWNERS, planSpin, SPIN_MS, TOPICS } from '../../lib/roundtable';
+import { OWNERS, planSpin, SPIN_MS, TOPIC_LENGTHS, topicLeft, TOPICS, type RoundtableState } from '../../lib/roundtable';
 import { sound } from '../../lib/sound';
 import { CircleButton, type RoundProps } from './parts';
 
@@ -24,12 +24,23 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
   const spinning = now < anim.revealAt;
   const landed = !spinning ? state.current : null;
   const allDone = state.covered.length >= TOPICS.length;
+  const left = topicLeft(state, now);
+  const paused = state.timer.pausedLeft !== null;
+  const timeUp = landed !== null && !paused && state.timer.endsAt !== null && left === 0;
 
-  const landedSound = useRef<string | null>(null);
+  // Starts at the current spin, so coming back from quick-fire does not replay the landing sound.
+  const landedSound = useRef<string | null>(state.spinId);
   useEffect(() => {
     if (soundOn && landed !== null && spinId && landedSound.current !== spinId) sound.land();
     if (landed !== null) landedSound.current = spinId;
   }, [landed, spinId, soundOn]);
+  const timeUpSound = useRef<string | null>(timeUp ? state.spinId : null);
+  useEffect(() => {
+    if (timeUp && spinId && timeUpSound.current !== spinId) {
+      timeUpSound.current = spinId;
+      if (soundOn) sound.ding();
+    }
+  }, [timeUp, spinId, soundOn]);
 
   // Spin always moves the show on: it marks the open topic as covered and spins for the next.
   // Once all seven are covered it opens the quick-fire round.
@@ -39,8 +50,11 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
       if (s.covered.length >= TOPICS.length) return { ...s, mode: 'quickfire' };
       const covered = s.current !== null && !s.covered.includes(s.current) ? [...s.covered, s.current] : s.covered;
       const plan = planSpin({ ...s, covered }, reduceMotion);
-      if (!plan) return { ...s, covered, current: null };
-      return { ...s, covered, rotation: plan.rotation, current: plan.target, prompt: 0, spinId: crypto.randomUUID(), spunAt: Date.now(), spunBy: me };
+      if (!plan) return { ...s, covered, current: null, timer: { endsAt: null, pausedLeft: null } };
+      const at = Date.now();
+      // The topic clock starts by itself the moment the wheel stops.
+      const timer = { endsAt: at + SPIN_MS + s.topicSeconds * 1000, pausedLeft: null };
+      return { ...s, covered, rotation: plan.rotation, current: plan.target, prompt: 0, spinId: crypto.randomUUID(), spunAt: at, spunBy: me, timer };
     });
   };
 
@@ -52,7 +66,32 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
       return { ...s, prompt: (s.prompt + by + n) % n };
     });
 
-  useKeys({ ' ': spin, ArrowRight: () => stepPrompt(1), ArrowLeft: () => stepPrompt(-1) });
+  const togglePause = () =>
+    landed !== null &&
+    update((s) => {
+      const at = Date.now();
+      if (s.timer.pausedLeft !== null) return { ...s, timer: { endsAt: at + s.timer.pausedLeft * 1000, pausedLeft: null } };
+      if (s.timer.endsAt === null) return s;
+      return { ...s, timer: { endsAt: null, pausedLeft: topicLeft(s, at) } };
+    });
+
+  // Changing the length mid-topic keeps the time already spent and moves the finish line.
+  const setLength = (sec: number) =>
+    update((s): RoundtableState => {
+      const diff = (sec - s.topicSeconds) * 1000;
+      if (s.current === null || diff === 0) return { ...s, topicSeconds: sec };
+      const t = s.timer;
+      return {
+        ...s,
+        topicSeconds: sec,
+        timer: {
+          endsAt: t.endsAt === null ? null : t.endsAt + diff,
+          pausedLeft: t.pausedLeft === null ? null : Math.max(0, Math.min(sec, t.pausedLeft + diff / 1000)),
+        },
+      };
+    });
+
+  useKeys({ ' ': spin, ArrowRight: () => stepPrompt(1), ArrowLeft: () => stepPrompt(-1), t: togglePause });
 
   const topic = landed !== null ? TOPICS[landed]! : null;
   const owner = topic ? OWNERS[topic.owner] : null;
@@ -64,7 +103,7 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
         <div className={`w-full ${stage ? 'max-w-[min(600px,66vh)]' : 'max-w-[460px]'}`}>
           <Wheel rotation={state.rotation} animMs={anim.ms} covered={state.covered} landed={landed} />
         </div>
-        <CircleButton onClick={spin} busy={spinning} className="mt-8">
+        <CircleButton onClick={spin} busy={spinning} nudge={timeUp} className="mt-8">
           {spinning ? 'Spinning…' : allDone ? (
             <>
               <Zap size={22} /> Quick-fire round
@@ -86,8 +125,14 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
             <p className="text-[16px] leading-relaxed text-steel-base max-w-[44ch]">
               {allDone
                 ? 'Every topic is covered. Finish with the quick-fire round: sixty seconds each in the hot seat.'
-                : 'Land a topic, read the prompt out and talk it through. Whoever owns the topic leads it. Spin again when you are ready to move on.'}
+                : `Land a topic and get through as many prompts as you can in ${state.topicSeconds / 60} minutes. Whoever owns the topic leads it. The clock starts when the wheel stops.`}
             </p>
+            {!allDone && (
+              <div className="flex items-center gap-2 mt-7">
+                <span className="text-[11.5px] font-bold uppercase tracking-[0.1em] text-steel-base mr-1">Time per topic</span>
+                <LengthChips value={state.topicSeconds} onChange={setLength} />
+              </div>
+            )}
           </div>
         ) : (
           <>
@@ -119,13 +164,59 @@ export function WheelRound({ state, update, now, soundOn, stage, me }: RoundProp
                 {topic.prompts[state.prompt]}
               </p>
             </div>
-            <p className="mt-5 text-[14px] text-steel-base">
-              {lastOpen ? 'Last topic. Press Finish when you are done.' : 'Press Spin next when you are ready for the next topic.'}
-            </p>
+            <div className="mt-6 pt-6 border-t border-line">
+              <div className="flex flex-wrap items-end justify-between gap-4">
+                <div>
+                  <div className={`text-[11.5px] font-bold uppercase tracking-[0.1em] mb-1 ${timeUp ? 'text-rust-dark' : 'text-steel-base'}`}>
+                    {timeUp ? (lastOpen ? "Time's up. Press Finish" : "Time's up. Spin next") : paused ? 'Paused' : 'Time on this topic'}
+                  </div>
+                  <div className={`font-bold leading-none tabular-nums tracking-[-0.03em] text-[clamp(44px,4.6vw,64px)] ${timeUp ? 'text-rust-dark' : left <= 30 ? 'text-rust-dark' : ''}`}>
+                    {String(Math.floor(left / 60)).padStart(2, '0')}:{String(left % 60).padStart(2, '0')}
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <LengthChips value={state.topicSeconds} onChange={setLength} />
+                  {!timeUp && (
+                    <button
+                      type="button"
+                      onClick={togglePause}
+                      className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full border border-line bg-white text-[13px] font-bold text-steel-dark hover:border-steel-dark"
+                    >
+                      {paused ? <Play size={14} /> : <Pause size={14} />} {paused ? 'Resume' : 'Pause'}
+                    </button>
+                  )}
+                </div>
+              </div>
+              <div className="mt-4 h-1.5 rounded-full bg-cloud overflow-hidden">
+                <div
+                  className={`h-full rounded-full ${timeUp || left <= 30 ? 'bg-rust-dark' : 'bg-rust-base'}`}
+                  style={{ width: `${(left / state.topicSeconds) * 100}%`, transition: 'width .25s linear' }}
+                />
+              </div>
+            </div>
           </>
         )}
       </div>
     </div>
+  );
+}
+
+function LengthChips({ value, onChange }: { value: number; onChange: (sec: number) => void }) {
+  return (
+    <>
+      {TOPIC_LENGTHS.map((sec) => (
+        <button
+          key={sec}
+          type="button"
+          onClick={() => onChange(sec)}
+          className={`px-3.5 py-1.5 text-[13px] font-bold border rounded-full ${
+            value === sec ? 'bg-steel-dark border-steel-dark text-white' : 'bg-white border-line text-steel-dark hover:border-steel-dark'
+          }`}
+        >
+          {sec / 60} min
+        </button>
+      ))}
+    </>
   );
 }
 

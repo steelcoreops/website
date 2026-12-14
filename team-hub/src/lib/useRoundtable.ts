@@ -17,6 +17,8 @@ export function useRoundtable() {
 
   const apply = useCallback((raw: unknown) => {
     const next = normalise(raw);
+    // An echo of one of our own earlier saves, or a read that raced a save: keep what we have.
+    if (latest.current && next.seq < latest.current.seq) return;
     latest.current = next;
     setState(next);
   }, []);
@@ -59,7 +61,7 @@ export function useRoundtable() {
   const update = useCallback(
     async (change: (s: RoundtableState) => RoundtableState) => {
       if (!latest.current) return;
-      const next = change(latest.current);
+      const next = { ...change(latest.current), seq: latest.current.seq + 1 };
       latest.current = next;
       setState(next);
       // One save at a time, so they reach the database in the order they were made.
